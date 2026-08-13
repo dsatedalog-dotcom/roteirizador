@@ -22,15 +22,31 @@ export function RouteTable({ groups, searchCode }: RouteTableProps) {
   const [isFullHeight, setIsFullHeight] = useState(false); // Novo estado
 
   const filteredGroups = useMemo(() => {
-    if (!searchCode?.trim()) return groups;
-    const term = searchCode.trim();
-    return groups
-      .map(g => ({
-        ...g,
-        points: g.points.filter(p => p.codigo && p.codigo.includes(term)),
-      }))
-      .filter(g => g.points.length > 0);
-  }, [groups, searchCode]);
+  if (!searchCode?.trim()) return groups;
+
+  const normalizeText = (value?: string) =>
+    (value ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
+  const term = normalizeText(searchCode.trim());
+
+  return groups
+    .map(g => ({
+      ...g,
+      points: g.points.filter(p => {
+        const codigo = normalizeText(p.codigo);
+        const endereco = normalizeText(p.endereco);
+
+        return (
+          codigo.includes(term) ||
+          endereco.includes(term)
+        );
+      }),
+    }))
+    .filter(g => g.points.length > 0);
+}, [groups, searchCode]);
 
   return (
     <div 
