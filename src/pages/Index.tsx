@@ -96,16 +96,36 @@ export default function Index() {
   }, [points]);
 
   const handleSearch = useCallback(() => {
-    if (!searchCode.trim()) return;
-    const found = points.find(p => p.codigo && p.codigo.includes(searchCode.trim()));
-    if (found) {
-      setHighlightedPoint({ lat: found.lat, lng: found.lng });
-      toast.success(`Código "${found.codigo}" encontrado!`);
-    } else {
-      toast.error(`Nenhum ponto com código contendo "${searchCode.trim()}"`);
-      setHighlightedPoint(null);
-    }
-  }, [searchCode, points]);
+  const termo = searchCode.trim();
+
+  if (!termo) return;
+
+  const normalizeText = (value: string | undefined) =>
+    (value ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
+  const termoNormalizado = normalizeText(termo);
+
+  const found = points.find(p => {
+    const codigo = normalizeText(p.codigo);
+    const endereco = normalizeText(p.endereco);
+
+    return (
+      codigo.includes(termoNormalizado) ||
+      endereco.includes(termoNormalizado)
+    );
+  });
+
+  if (found) {
+    setHighlightedPoint({ lat: found.lat, lng: found.lng });
+    toast.success(`Cliente encontrado: "${found.codigo}"`);
+  } else {
+    toast.error(`Nenhum ponto encontrado para "${termo}"`);
+    setHighlightedPoint(null);
+  }
+}, [searchCode, points]);
 
   const handleExport = useCallback(() => {
     if (points.length === 0) return;
@@ -201,7 +221,7 @@ export default function Index() {
               value={searchCode}
               onChange={e => setSearchCode(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleSearch()}
-              placeholder="Buscar por código..."
+              placeholder="Buscar por código/endereço"
               className="rounded-lg bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-md border border-border focus:outline-none focus:ring-1 focus:ring-primary w-40"
             />
             <button
